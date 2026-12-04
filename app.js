@@ -1,0 +1,293 @@
+const recipes = [
+  { name: "Пышные панкейки", time: "20 мин", likes: 124, pos: "0% 0%" },
+  { name: "Овощной салат", time: "15 мин", likes: 98, pos: "100% 0%" },
+  { name: "Паста карбонара", time: "30 мин", likes: 210, pos: "0% 100%" },
+  { name: "Курица терияки", time: "25 мин", likes: 176, pos: "100% 100%" },
+  { name: "Борщ классический", time: "1 ч", likes: 142, pos: "20% 100%" },
+  { name: "Тыквенный суп", time: "40 мин", likes: 120, pos: "80% 100%" },
+];
+
+const categories = [
+  "Все рецепты",
+  "Завтраки",
+  "Обеды",
+  "Ужины",
+  "Десерты",
+  "Салаты",
+  "Супы",
+  "Выпечка",
+  "Напитки",
+];
+
+const state = {
+  page: "home",
+  category: "Все рецепты",
+  query: "",
+  menuOpen: false,
+  favorites: new Set(),
+};
+
+const icons = {
+  chef:
+    '<path d="M6 13.5V21h12v-7.5"/><path d="M6.5 10a4 4 0 0 1 1.9-7.5A5 5 0 0 1 12 1a5 5 0 0 1 3.6 1.5A4 4 0 0 1 17.5 10H6.5Z"/><path d="M8 17h8"/>',
+  heart:
+    '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.7-7.5 1.1-1.1a5.5 5.5 0 0 0 0-7.8Z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  arrowLeft: '<path d="M19 12H5m6-6-6 6 6 6"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  settings:
+    '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H3v-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/>',
+  logout: '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M14 3h6v18h-6"/>',
+  utensils:
+    '<path d="M7 2v7a3 3 0 0 0 6 0V2M10 2v20M18 2v8M18 6h3v16"/>',
+  chevron: '<path d="m7 10 5 5 5-5"/>',
+};
+
+function icon(name, size = 20) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+}
+
+function foodImage(position, extraClass = "") {
+  return `<div class="food-image ${extraClass}" style="background-image:url('public/assets/dishes.png');background-position:${position}" role="img" aria-label="Фотография блюда"></div>`;
+}
+
+function navigate(page) {
+  state.page = page;
+  state.menuOpen = false;
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function header() {
+  return `
+    <header class="header">
+      <button class="logo" data-page="home">${icon("chef", 30)}<span>Cookly</span></button>
+      <nav class="nav ${state.menuOpen ? "open" : ""}">
+        <button class="${state.page === "recipes" ? "active" : ""}" data-page="recipes">Рецепты</button>
+        <button data-page="recipes">Категории</button>
+        <button class="${state.page === "favorites" ? "active" : ""}" data-page="favorites">Избранное</button>
+        <button class="${state.page === "about" ? "active" : ""}" data-page="about">О нас</button>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-button" aria-label="Поиск" data-page="recipes">${icon("search")}</button>
+        ${
+          state.page === "profile"
+            ? '<button class="avatar mini" data-page="profile">Y</button>'
+            : '<button class="primary small" data-page="profile">Войти</button>'
+        }
+        <button class="menu-button" data-action="menu" aria-label="Меню">${icon(state.menuOpen ? "close" : "menu")}</button>
+      </div>
+    </header>`;
+}
+
+function recipeCard(recipe) {
+  const saved = state.favorites.has(recipe.name);
+  return `
+    <article class="recipe-card" data-page="detail">
+      <div class="card-photo">
+        ${foodImage(recipe.pos)}
+        <button class="heart ${saved ? "saved" : ""}" data-favorite="${recipe.name}" aria-label="Добавить в избранное">
+          ${icon("heart", 18)}
+        </button>
+      </div>
+      <div class="card-copy">
+        <h3>${recipe.name}</h3>
+        <div class="card-meta">
+          <span>${icon("clock", 14)}${recipe.time}</span>
+          <span>${icon("heart", 14)}${recipe.likes}</span>
+        </div>
+      </div>
+    </article>`;
+}
+
+function homePage() {
+  return `
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Вкус начинается здесь</p>
+          <h1>Готовьте<br>с удовольствием</h1>
+          <p>Тысячи проверенных рецептов<br>на любой вкус</p>
+          <button class="primary" data-page="recipes">Перейти к рецептам ${icon("arrowRight", 17)}</button>
+        </div>
+        <div class="hero-art">${foodImage("0% 100%")}<span class="glow"></span></div>
+      </section>
+      <section class="section">
+        <div class="section-heading">
+          <h2>Популярные рецепты</h2>
+          <button data-page="recipes">Смотреть все ${icon("arrowRight", 16)}</button>
+        </div>
+        <div class="recipe-grid home-grid">${recipes.slice(0, 4).map(recipeCard).join("")}</div>
+      </section>
+    </main>`;
+}
+
+function recipesPage() {
+  const source =
+    state.page === "favorites"
+      ? recipes.filter((recipe) => state.favorites.has(recipe.name))
+      : recipes;
+  const shown = source.filter((recipe) =>
+    recipe.name.toLowerCase().includes(state.query.toLowerCase()),
+  );
+
+  return `
+    <main class="catalog">
+      <aside class="sidebar">
+        <h2>${state.page === "favorites" ? "Избранное" : "Категории"}</h2>
+        ${categories
+          .map(
+            (category) =>
+              `<button class="${state.category === category ? "selected" : ""}" data-category="${category}">${icon(category === "Салаты" ? "heart" : "utensils")}${category}</button>`,
+          )
+          .join("")}
+      </aside>
+      <section class="catalog-content">
+        <div class="filters">
+          <label>${icon("search")}<input id="recipe-search" value="${state.query}" placeholder="Поиск по рецептам..."></label>
+          <button class="select-button">По популярности ${icon("chevron", 16)}</button>
+        </div>
+        ${
+          shown.length
+            ? `<div class="recipe-grid catalog-grid">${shown.map(recipeCard).join("")}</div>`
+            : '<div class="empty-state"><h2>Здесь пока пусто</h2><p>Добавьте рецепты в избранное, нажав на сердечко.</p></div>'
+        }
+      </section>
+    </main>`;
+}
+
+function detailPage() {
+  return `
+    <main class="detail-page">
+      <button class="back" data-page="recipes">${icon("arrowLeft", 18)}Назад к рецептам</button>
+      <div class="detail-grid">
+        ${foodImage("0% 100%", "detail-photo")}
+        <article class="detail-copy">
+          <h1>Паста карбонара</h1>
+          <div class="detail-meta">
+            <span>${icon("clock", 17)}30 мин</span>
+            <span>Сложность: <b>Легко</b></span>
+            <span>${icon("heart", 18)}210</span>
+          </div>
+          <h3>Ингредиенты:</h3>
+          <ul>
+            <li>Спагетти — 200 г</li><li>Бекон — 100 г</li><li>Яйца — 2 шт.</li>
+            <li>Пармезан — 50 г</li><li>Чёрный перец — по вкусу</li><li>Соль — по вкусу</li>
+          </ul>
+          <button class="primary save-button" data-favorite="Паста карбонара">Добавить в избранное ${icon("heart", 17)}</button>
+          <h3>Приготовление:</h3>
+          <ol>
+            <li>Отварите спагетти до состояния al dente.</li>
+            <li>Обжарьте бекон до золотистой корочки.</li>
+            <li>Взбейте яйца с сыром и перцем.</li>
+            <li>Смешайте пасту с беконом и яичной смесью.</li>
+          </ol>
+        </article>
+      </div>
+    </main>`;
+}
+
+function profilePage() {
+  return `
+    <main class="profile-layout">
+      <aside class="profile-sidebar">
+        <div class="avatar">Y</div><strong>yumpy</strong><small>Студент</small>
+        <div class="profile-menu">
+          <button class="selected">${icon("user", 19)}Мой профиль</button>
+          <button data-page="favorites">${icon("heart", 19)}Избранное</button>
+          <button>${icon("utensils", 19)}Мои рецепты</button>
+          <button>${icon("settings", 19)}Настройки</button>
+          <button data-page="home">${icon("logout", 19)}Выйти</button>
+        </div>
+      </aside>
+      <section class="profile-content">
+        <h1>Мой профиль</h1>
+        <div class="profile-top">
+          <div class="info-card">
+            <label>Имя пользователя<strong>yumpy</strong></label>
+            <label>Email<strong>yumpy@mail.ru</strong></label>
+            <button>Изменить данные</button>
+          </div>
+          <div class="stats-card">
+            <div>${icon("chef")}<strong>42</strong><span>Рецепта в избранном</span></div>
+            <div>${icon("heart")}<strong>12</strong><span>Ваших рецептов</span></div>
+          </div>
+        </div>
+        <h2>Недавние просмотры</h2>
+        <div class="recent-grid">
+          ${recipes
+            .slice(0, 4)
+            .map(
+              (recipe) =>
+                `<button data-page="detail">${foodImage(recipe.pos)}</button>`,
+            )
+            .join("")}
+        </div>
+      </section>
+    </main>`;
+}
+
+function aboutPage() {
+  return `
+    <main class="center-page">
+      ${icon("chef", 64)}
+      <h1>Готовим с любовью</h1>
+      <p>Cookly собирает понятные, проверенные рецепты, чтобы каждый день на вашей кухне случалось что-то вкусное.</p>
+    </main>`;
+}
+
+function render() {
+  let content = homePage();
+  if (state.page === "recipes" || state.page === "favorites") content = recipesPage();
+  if (state.page === "detail") content = detailPage();
+  if (state.page === "profile") content = profilePage();
+  if (state.page === "about") content = aboutPage();
+  document.querySelector("#app").innerHTML =
+    `<div class="app-shell">${header()}${content}</div>`;
+}
+
+document.addEventListener("click", (event) => {
+  const favoriteButton = event.target.closest("[data-favorite]");
+  if (favoriteButton) {
+    event.stopPropagation();
+    const name = favoriteButton.dataset.favorite;
+    state.favorites.has(name)
+      ? state.favorites.delete(name)
+      : state.favorites.add(name);
+    render();
+    return;
+  }
+
+  const categoryButton = event.target.closest("[data-category]");
+  if (categoryButton) {
+    state.category = categoryButton.dataset.category;
+    render();
+    return;
+  }
+
+  const menuButton = event.target.closest('[data-action="menu"]');
+  if (menuButton) {
+    state.menuOpen = !state.menuOpen;
+    render();
+    return;
+  }
+
+  const pageButton = event.target.closest("[data-page]");
+  if (pageButton) navigate(pageButton.dataset.page);
+});
+
+document.addEventListener("input", (event) => {
+  if (event.target.id !== "recipe-search") return;
+  state.query = event.target.value;
+  const cursor = event.target.selectionStart;
+  render();
+  const input = document.querySelector("#recipe-search");
+  input.focus();
+  input.setSelectionRange(cursor, cursor);
+});
+
+render();

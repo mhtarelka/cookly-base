@@ -1,0 +1,10 @@
+{
+  "description": "Share the attached content so I can identify the app’s purpose and describe its value.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
