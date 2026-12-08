@@ -1,10 +1,46 @@
 const recipes = [
-  { name: "Пышные панкейки", time: "20 мин", likes: 124, pos: "0% 0%" },
-  { name: "Овощной салат", time: "15 мин", likes: 98, pos: "100% 0%" },
-  { name: "Паста карбонара", time: "30 мин", likes: 210, pos: "0% 100%" },
-  { name: "Курица терияки", time: "25 мин", likes: 176, pos: "100% 100%" },
-  { name: "Борщ классический", time: "1 ч", likes: 142, pos: "20% 100%" },
-  { name: "Тыквенный суп", time: "40 мин", likes: 120, pos: "80% 100%" },
+  {
+    name: "Пышные панкейки",
+    time: "20 мин",
+    likes: 124,
+    pos: "0% 0%",
+    category: "Завтраки",
+  },
+  {
+    name: "Овощной салат",
+    time: "15 мин",
+    likes: 98,
+    pos: "100% 0%",
+    category: "Салаты",
+  },
+  {
+    name: "Паста карбонара",
+    time: "30 мин",
+    likes: 210,
+    pos: "0% 100%",
+    category: "Обеды",
+  },
+  {
+    name: "Курица терияки",
+    time: "25 мин",
+    likes: 176,
+    pos: "100% 100%",
+    category: "Ужины",
+  },
+  {
+    name: "Борщ классический",
+    time: "1 ч",
+    likes: 142,
+    pos: "20% 100%",
+    category: "Супы",
+  },
+  {
+    name: "Тыквенный суп",
+    time: "40 мин",
+    likes: 120,
+    pos: "80% 100%",
+    category: "Супы",
+  },
 ];
 
 const categories = [
@@ -25,6 +61,8 @@ const state = {
   query: "",
   menuOpen: false,
   favorites: new Set(),
+  authMode: "login",
+  authMessage: "",
 };
 
 const icons = {
@@ -68,7 +106,7 @@ function header() {
       <button class="logo" data-page="home">${icon("chef", 30)}<span>Cookly</span></button>
       <nav class="nav ${state.menuOpen ? "open" : ""}">
         <button class="${state.page === "recipes" ? "active" : ""}" data-page="recipes">Рецепты</button>
-        <button data-page="recipes">Категории</button>
+        <button class="${state.page === "categories" ? "active" : ""}" data-page="categories">Категории</button>
         <button class="${state.page === "favorites" ? "active" : ""}" data-page="favorites">Избранное</button>
         <button class="${state.page === "about" ? "active" : ""}" data-page="about">О нас</button>
       </nav>
@@ -77,7 +115,7 @@ function header() {
         ${
           state.page === "profile"
             ? '<button class="avatar mini" data-page="profile">Y</button>'
-            : '<button class="primary small" data-page="profile">Войти</button>'
+            : '<button class="primary small" data-page="auth">Войти</button>'
         }
         <button class="menu-button" data-action="menu" aria-label="Меню">${icon(state.menuOpen ? "close" : "menu")}</button>
       </div>
@@ -130,23 +168,52 @@ function recipesPage() {
   const source =
     state.page === "favorites"
       ? recipes.filter((recipe) => state.favorites.has(recipe.name))
-      : recipes;
+      : state.page === "categories" && state.category !== "Все рецепты"
+        ? recipes.filter((recipe) => recipe.category === state.category)
+        : recipes;
   const shown = source.filter((recipe) =>
     recipe.name.toLowerCase().includes(state.query.toLowerCase()),
   );
+
+  if (state.page === "recipes") {
+    return `
+      <main class="recipes-page">
+        <div class="page-title">
+          <span>Коллекция Cookly</span>
+          <h1>Все рецепты</h1>
+          <p>Выбирайте блюдо, сохраняйте понравившееся и готовьте с удовольствием.</p>
+        </div>
+        <div class="filters">
+          <label>${icon("search")}<input id="recipe-search" value="${state.query}" placeholder="Поиск по рецептам..."></label>
+          <button class="select-button">По популярности ${icon("chevron", 16)}</button>
+        </div>
+        <div class="recipe-grid catalog-grid">${shown.map(recipeCard).join("")}</div>
+      </main>`;
+  }
 
   return `
     <main class="catalog">
       <aside class="sidebar">
         <h2>${state.page === "favorites" ? "Избранное" : "Категории"}</h2>
-        ${categories
-          .map(
-            (category) =>
-              `<button class="${state.category === category ? "selected" : ""}" data-category="${category}">${icon(category === "Салаты" ? "heart" : "utensils")}${category}</button>`,
-          )
-          .join("")}
+        ${
+          state.page === "categories"
+            ? categories
+                .map(
+                  (category) =>
+                    `<button class="${state.category === category ? "selected" : ""}" data-category="${category}">${icon(category === "Салаты" ? "heart" : "utensils")}${category}</button>`,
+                )
+                .join("")
+            : '<button class="selected">' +
+              icon("heart") +
+              "Сохранённые рецепты</button>"
+        }
       </aside>
       <section class="catalog-content">
+        ${
+          state.page === "categories"
+            ? `<div class="catalog-title"><span>Категория</span><h1>${state.category}</h1></div>`
+            : ""
+        }
         <div class="filters">
           <label>${icon("search")}<input id="recipe-search" value="${state.query}" placeholder="Поиск по рецептам..."></label>
           <button class="select-button">По популярности ${icon("chevron", 16)}</button>
@@ -156,6 +223,50 @@ function recipesPage() {
             ? `<div class="recipe-grid catalog-grid">${shown.map(recipeCard).join("")}</div>`
             : '<div class="empty-state"><h2>Здесь пока пусто</h2><p>Добавьте рецепты в избранное, нажав на сердечко.</p></div>'
         }
+      </section>
+    </main>`;
+}
+
+function authPage() {
+  const isLogin = state.authMode === "login";
+  return `
+    <main class="auth-page">
+      <section class="auth-visual">
+        ${foodImage("0% 100%")}
+        <div class="auth-visual-copy">
+          <span>${icon("chef", 34)}</span>
+          <h1>Готовьте.<br>Сохраняйте.<br>Делитесь.</h1>
+          <p>Войдите в Cookly, чтобы собрать собственную книгу любимых рецептов.</p>
+        </div>
+      </section>
+      <section class="auth-panel">
+        <div class="auth-box">
+          <p class="eyebrow">Добро пожаловать</p>
+          <h1>${isLogin ? "Войти в аккаунт" : "Создать аккаунт"}</h1>
+          <p class="auth-intro">${isLogin ? "Продолжите с того места, где остановились." : "Сохраняйте рецепты и создавайте собственные подборки."}</p>
+          <div class="auth-tabs">
+            <button class="${isLogin ? "active" : ""}" data-auth-mode="login">Вход</button>
+            <button class="${!isLogin ? "active" : ""}" data-auth-mode="register">Регистрация</button>
+          </div>
+          <form id="auth-form" data-mode="${state.authMode}" action="auth.php" method="post">
+            ${
+              isLogin
+                ? ""
+                : '<label>Имя пользователя<input name="name" type="text" minlength="2" placeholder="Ваше имя" required></label>'
+            }
+            <label>Email<input name="email" type="email" placeholder="name@example.com" required></label>
+            <label>Пароль<input name="password" type="password" minlength="6" placeholder="Не менее 6 символов" required></label>
+            ${
+              isLogin
+                ? '<div class="auth-options"><label><input name="remember" type="checkbox"> Запомнить меня</label><button type="button">Забыли пароль?</button></div>'
+                : '<label>Повторите пароль<input name="password_confirm" type="password" minlength="6" placeholder="Повторите пароль" required></label>'
+            }
+            <input type="hidden" name="mode" value="${state.authMode}">
+            <button class="primary auth-submit" type="submit">${isLogin ? "Войти" : "Зарегистрироваться"} ${icon("arrowRight", 17)}</button>
+            <p class="auth-message" aria-live="polite">${state.authMessage}</p>
+          </form>
+          <button class="auth-back" data-page="home">${icon("arrowLeft", 16)}Вернуться на главную</button>
+        </div>
       </section>
     </main>`;
 }
@@ -243,9 +354,11 @@ function aboutPage() {
 function render() {
   let content = homePage();
   if (state.page === "recipes" || state.page === "favorites") content = recipesPage();
+  if (state.page === "categories") content = recipesPage();
   if (state.page === "detail") content = detailPage();
   if (state.page === "profile") content = profilePage();
   if (state.page === "about") content = aboutPage();
+  if (state.page === "auth") content = authPage();
   document.querySelector("#app").innerHTML =
     `<div class="app-shell">${header()}${content}</div>`;
 }
@@ -265,6 +378,15 @@ document.addEventListener("click", (event) => {
   const categoryButton = event.target.closest("[data-category]");
   if (categoryButton) {
     state.category = categoryButton.dataset.category;
+    state.page = "categories";
+    render();
+    return;
+  }
+
+  const authModeButton = event.target.closest("[data-auth-mode]");
+  if (authModeButton) {
+    state.authMode = authModeButton.dataset.authMode;
+    state.authMessage = "";
     render();
     return;
   }
@@ -278,6 +400,25 @@ document.addEventListener("click", (event) => {
 
   const pageButton = event.target.closest("[data-page]");
   if (pageButton) navigate(pageButton.dataset.page);
+});
+
+document.addEventListener("submit", (event) => {
+  if (event.target.id !== "auth-form") return;
+  event.preventDefault();
+
+  const data = new FormData(event.target);
+  if (
+    state.authMode === "register" &&
+    data.get("password") !== data.get("password_confirm")
+  ) {
+    state.authMessage = "Пароли не совпадают.";
+    render();
+    return;
+  }
+
+  state.authMessage =
+    "Форма работает. Подключите обработку POST-запроса в auth.php.";
+  render();
 });
 
 document.addEventListener("input", (event) => {

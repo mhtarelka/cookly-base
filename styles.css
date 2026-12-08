@@ -356,6 +356,37 @@ p {
 .catalog-content {
   padding: 42px 34px;
 }
+
+.recipes-page {
+  min-height: 700px;
+  padding: 46px 58px 60px;
+}
+
+.page-title,
+.catalog-title {
+  margin-bottom: 25px;
+}
+
+.page-title span,
+.catalog-title span {
+  color: #ef5270;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.page-title h1,
+.catalog-title h1 {
+  margin-top: 6px;
+  font-size: 32px;
+}
+
+.page-title p {
+  margin-top: 8px;
+  color: #aaa3ad;
+  font-size: 14px;
+}
 .filters {
   display: flex;
   gap: 20px;
@@ -607,6 +638,174 @@ p {
   line-height: 1.7;
 }
 
+.auth-page {
+  min-height: 700px;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+}
+
+.auth-visual {
+  position: relative;
+  min-height: 700px;
+  overflow: hidden;
+  background: #0c0b0f;
+}
+
+.auth-visual > .food-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.72;
+  filter: saturate(0.8);
+  mask-image: linear-gradient(90deg, #000 45%, transparent 100%);
+}
+
+.auth-visual::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(0deg, #0d0c10e8 4%, transparent 60%);
+}
+
+.auth-visual-copy {
+  position: absolute;
+  z-index: 2;
+  right: 14%;
+  bottom: 62px;
+  left: 9%;
+}
+
+.auth-visual-copy > span {
+  color: #ef4b69;
+}
+
+.auth-visual-copy h1 {
+  margin: 14px 0;
+  font-size: clamp(38px, 4vw, 58px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.auth-visual-copy p {
+  max-width: 480px;
+  color: #c2bbc5;
+  line-height: 1.65;
+}
+
+.auth-panel {
+  display: grid;
+  place-items: center;
+  padding: 45px;
+}
+
+.auth-box {
+  width: min(100%, 440px);
+}
+
+.auth-box > h1 {
+  margin-top: 8px;
+  font-size: 32px;
+}
+
+.auth-intro {
+  margin-top: 8px;
+  color: #9f98a3;
+  font-size: 13px;
+}
+
+.auth-tabs {
+  margin: 28px 0 22px;
+  padding: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid #302d35;
+  border-radius: 11px;
+  background: #17151a;
+}
+
+.auth-tabs button {
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  color: #8e8792;
+  background: transparent;
+  font-size: 12px;
+}
+
+.auth-tabs button.active {
+  color: white;
+  background: #30252c;
+  box-shadow: inset 0 0 0 1px #6e2a39;
+}
+
+#auth-form > label {
+  margin-top: 15px;
+  display: grid;
+  gap: 8px;
+  color: #d4ced7;
+  font-size: 12px;
+}
+
+#auth-form > label input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid #35313a;
+  border-radius: 9px;
+  outline: none;
+  color: white;
+  background: #211e24;
+}
+
+#auth-form > label input:focus {
+  border-color: #b43852;
+  box-shadow: 0 0 0 3px #c9365118;
+}
+
+.auth-options {
+  margin-top: 15px;
+  display: flex;
+  justify-content: space-between;
+  color: #aaa3ad;
+  font-size: 11px;
+}
+
+.auth-options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.auth-options button,
+.auth-back {
+  border: 0;
+  color: #ec5872;
+  background: transparent;
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 22px;
+}
+
+.auth-message {
+  min-height: 18px;
+  margin-top: 12px;
+  color: #ec758a;
+  font-size: 11px;
+  text-align: center;
+}
+
+.auth-back {
+  margin: 8px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #948e98;
+  font-size: 11px;
+}
+
 @media (max-width: 900px) {
   .app-shell {
     width: 100%;
@@ -663,6 +862,10 @@ p {
   .catalog {
     grid-template-columns: 1fr;
   }
+
+  .recipes-page {
+    padding: 35px 28px 50px;
+  }
   .sidebar {
     padding: 22px;
     border: 0;
@@ -686,6 +889,18 @@ p {
   }
   .profile-layout {
     grid-template-columns: 1fr;
+  }
+
+  .auth-page {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-visual {
+    min-height: 380px;
+  }
+
+  .auth-visual > .food-image {
+    mask-image: linear-gradient(0deg, transparent 0%, #000 50%);
   }
   .profile-sidebar {
     border: 0;
@@ -744,6 +959,10 @@ p {
   .catalog-content {
     padding: 22px 18px;
   }
+
+  .recipes-page {
+    padding: 28px 18px 45px;
+  }
   .filters {
     flex-direction: column;
   }
@@ -778,5 +997,27 @@ p {
   }
   .profile-menu {
     grid-template-columns: 1fr;
+  }
+
+  .auth-visual {
+    min-height: 310px;
+  }
+
+  .auth-visual-copy {
+    right: 22px;
+    bottom: 26px;
+    left: 22px;
+  }
+
+  .auth-visual-copy h1 {
+    font-size: 36px;
+  }
+
+  .auth-visual-copy p {
+    display: none;
+  }
+
+  .auth-panel {
+    padding: 35px 20px 45px;
   }
 }

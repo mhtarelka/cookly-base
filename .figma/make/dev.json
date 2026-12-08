@@ -10,9 +10,7 @@
   //   "installOn": { "includes": ["**/*.json"], "excludes": ["test/**"] }
   //
   // Only list files that affect the *toolchain or dependency tree* here —
-  // NOT application source files. Vite's dev server already watches
-  // application code (src/**/*) and config (vite.config.ts) via its own HMR
-  // pipeline, so including them here would cause a redundant full restart.
+  // NOT application source files.
   "installOn": ["package.json"],
   // Files whose changes trigger only a dev server restart (no install).
   "restartOn": []

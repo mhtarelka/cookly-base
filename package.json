@@ -1,0 +1,6 @@
+{
+  "name": "cookly-static-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cookly website built with HTML, CSS, JavaScript and PHP"
+}
