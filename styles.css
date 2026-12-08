@@ -789,6 +789,12 @@ p {
   margin-top: 22px;
 }
 
+.auth-submit:disabled {
+  cursor: wait;
+  opacity: 0.65;
+  transform: none;
+}
+
 .auth-message {
   min-height: 18px;
   margin-top: 12px;

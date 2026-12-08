@@ -63,6 +63,8 @@ const state = {
   favorites: new Set(),
   authMode: "login",
   authMessage: "",
+  authPending: false,
+  user: null,
 };
 
 const icons = {
@@ -113,7 +115,7 @@ function header() {
       <div class="header-actions">
         <button class="icon-button" aria-label="Поиск" data-page="recipes">${icon("search")}</button>
         ${
-          state.page === "profile"
+          state.user
             ? '<button class="avatar mini" data-page="profile">Y</button>'
             : '<button class="primary small" data-page="auth">Войти</button>'
         }
@@ -262,7 +264,7 @@ function authPage() {
                 : '<label>Повторите пароль<input name="password_confirm" type="password" minlength="6" placeholder="Повторите пароль" required></label>'
             }
             <input type="hidden" name="mode" value="${state.authMode}">
-            <button class="primary auth-submit" type="submit">${isLogin ? "Войти" : "Зарегистрироваться"} ${icon("arrowRight", 17)}</button>
+            <button class="primary auth-submit" type="submit" ${state.authPending ? "disabled" : ""}>${state.authPending ? "Подождите..." : isLogin ? "Войти" : "Зарегистрироваться"} ${icon("arrowRight", 17)}</button>
             <p class="auth-message" aria-live="polite">${state.authMessage}</p>
           </form>
           <button class="auth-back" data-page="home">${icon("arrowLeft", 16)}Вернуться на главную</button>
@@ -303,24 +305,32 @@ function detailPage() {
 }
 
 function profilePage() {
+  if (!state.user) {
+    return authPage();
+  }
+
+  const name = escapeHtml(state.user.name);
+  const email = escapeHtml(state.user.email);
+  const initial = escapeHtml(state.user.name.charAt(0).toUpperCase());
+
   return `
     <main class="profile-layout">
       <aside class="profile-sidebar">
-        <div class="avatar">Y</div><strong>yumpy</strong><small>Студент</small>
+        <div class="avatar">${initial}</div><strong>${name}</strong><small>Пользователь Cookly</small>
         <div class="profile-menu">
           <button class="selected">${icon("user", 19)}Мой профиль</button>
           <button data-page="favorites">${icon("heart", 19)}Избранное</button>
           <button>${icon("utensils", 19)}Мои рецепты</button>
           <button>${icon("settings", 19)}Настройки</button>
-          <button data-page="home">${icon("logout", 19)}Выйти</button>
+          <button data-action="logout">${icon("logout", 19)}Выйти</button>
         </div>
       </aside>
       <section class="profile-content">
         <h1>Мой профиль</h1>
         <div class="profile-top">
           <div class="info-card">
-            <label>Имя пользователя<strong>yumpy</strong></label>
-            <label>Email<strong>yumpy@mail.ru</strong></label>
+            <label>Имя пользователя<strong>${name}</strong></label>
+            <label>Email<strong>${email}</strong></label>
             <button>Изменить данные</button>
           </div>
           <div class="stats-card">
@@ -349,6 +359,43 @@ function aboutPage() {
       <h1>Готовим с любовью</h1>
       <p>Cookly собирает понятные, проверенные рецепты, чтобы каждый день на вашей кухне случалось что-то вкусное.</p>
     </main>`;
+}
+
+function escapeHtml(value) {
+  const element = document.createElement("div");
+  element.textContent = String(value);
+  return element.innerHTML;
+}
+
+async function requestAuth(payload) {
+  const response = await fetch("auth.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    credentials: "same-origin",
+  });
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Не удалось выполнить запрос.");
+  }
+
+  return data;
+}
+
+async function loadSession() {
+  try {
+    const response = await fetch("auth.php", {
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+    state.user = data.user || null;
+    render();
+  } catch {
+    // Статический preview не исполняет PHP; авторизация работает на PHP-сервере.
+  }
 }
 
 function render() {
@@ -398,11 +445,25 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  const logoutButton = event.target.closest('[data-action="logout"]');
+  if (logoutButton) {
+    requestAuth({ mode: "logout" })
+      .then(() => {
+        state.user = null;
+        navigate("home");
+      })
+      .catch((error) => {
+        state.authMessage = error.message;
+        navigate("auth");
+      });
+    return;
+  }
+
   const pageButton = event.target.closest("[data-page]");
   if (pageButton) navigate(pageButton.dataset.page);
 });
 
-document.addEventListener("submit", (event) => {
+document.addEventListener("submit", async (event) => {
   if (event.target.id !== "auth-form") return;
   event.preventDefault();
 
@@ -416,9 +477,21 @@ document.addEventListener("submit", (event) => {
     return;
   }
 
-  state.authMessage =
-    "Форма работает. Подключите обработку POST-запроса в auth.php.";
+  state.authPending = true;
+  state.authMessage = "Проверяем данные...";
   render();
+
+  try {
+    const result = await requestAuth(Object.fromEntries(data.entries()));
+    state.user = result.user;
+    state.authMessage = "";
+    navigate("profile");
+  } catch (error) {
+    state.authMessage = error.message;
+    render();
+  } finally {
+    state.authPending = false;
+  }
 });
 
 document.addEventListener("input", (event) => {
@@ -432,3 +505,4 @@ document.addEventListener("input", (event) => {
 });
 
 render();
+loadSession();
